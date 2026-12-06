@@ -31,6 +31,14 @@
     .cash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .cash-item { display: flex; align-items: center; justify-content: space-between; background: #000; padding: 10px; border-radius: 8px; border: 1px solid #222; }
     .cash-item input { width: 65px; background: transparent; border: none; color: #fff; text-align: right; outline: none; font-size: 16px; }
+    .cash-item { flex-wrap: wrap; }
+    .cash-item input.cash-slider { width: 100%; margin-top: 10px; accent-color: var(--accent); height: 28px; }
+    .cash-stepper { display: flex; align-items: center; gap: 4px; }
+    .cash-stepper input { width: 40px !important; text-align: center !important; }
+    .cash-stepper button { width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: 22px; font-weight: bold; line-height: 1; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .cash-stepper button:active { background: var(--accent); color: #000; }
+    .cash-item input[type=number]::-webkit-inner-spin-button, .cash-item input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .cash-item input[type=number] { -moz-appearance: textfield; }
     label { display:flex; align-items:center; margin:12px 0; font-size:14px; }
     input[type="checkbox"] { transform:scale(1.4); margin-right: 12px; }
     textarea { width:100%; padding:12px; border-radius:10px; border:1px solid #333; background:#000; color:var(--text); margin-top:10px;}
@@ -400,7 +408,81 @@ window.onload = () => {
     document.getElementById('welcome-message').style.display = 'block';
   }
   showTodayReminder();
+  addCashSliders();
 };
+
+// ========== 金額スライダー ==========
+// 各お札・硬貨のスライダーの最大枚数（ここを変えると最大値が変わります）
+const SLIDER_MAX = {
+  10000: 5,
+  5000: 6,
+  2000: 5,
+  1000: 30,
+  500: 20,
+  100: 50,
+  50: 40,
+  10: 50,
+  5: 20,
+  1: 50
+};
+
+// ページを開いたときに最初から入っている枚数（準備金 30,000円の内訳）
+const SLIDER_DEFAULT = {
+  10000: 0,
+  5000: 2,
+  2000: 0,
+  1000: 16,
+  500: 4,
+  100: 16,
+  50: 8,
+  10: 0,
+  5: 0,
+  1: 0
+};
+
+function addCashSliders() {
+  document.querySelectorAll('.cash-item input[type="number"]').forEach(num => {
+    const v = Number(num.id.replace(/^o?_?n/, ''));
+    if (num.value === '') num.value = SLIDER_DEFAULT[v] ?? 0;
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.className = 'cash-slider';
+    slider.min = 0;
+    slider.max = SLIDER_MAX[v] || 50;
+    slider.step = 1;
+    slider.value = num.value || 0;
+    // スライダーを動かす → 数字の欄に反映して合計を計算
+    slider.addEventListener('input', () => {
+      num.value = slider.value;
+      num.dispatchEvent(new Event('input'));
+    });
+    // 数字を直接入力した場合 → スライダーも同じ位置に動かす
+    num.addEventListener('input', () => { slider.value = num.value || 0; });
+
+    // −／＋ボタン（1枚ずつ増減。0より下には行かない）
+    const item = num.parentElement;
+    const stepper = document.createElement('div');
+    stepper.className = 'cash-stepper';
+    const makeBtn = (label, diff) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', () => {
+        num.value = Math.max(0, (Number(num.value) || 0) + diff);
+        num.dispatchEvent(new Event('input'));
+      });
+      return b;
+    };
+    item.insertBefore(stepper, num);
+    stepper.appendChild(makeBtn('−', -1));
+    stepper.appendChild(num);
+    stepper.appendChild(makeBtn('＋', 1));
+    item.appendChild(slider);
+  });
+  // 最初の枚数で合計を表示しておく
+  calc();
+  calcOpen();
+}
 </script>
 </body>
 </html>
